@@ -85,6 +85,60 @@ func hangupApp(dir string) {
 	os.WriteFile(filepath.Join(dir, "after"), fmt.Appendf(nil, "Run returned %v; the shell was hung up: %v", err, hup), 0o600)
 }
 
+// hangupTermDir, set, makes TestHangupAsOnWindows the app it runs.
+const hangupTermDir = "TERMINU__TEST_HANGUP_TERM"
+
+// TestHangupAsOnWindows: closing is SIGTERM on Windows (closedSignal), which
+// bubbletea also ends the program on, with a send that waits for ever once
+// the program has ended. Run still returns, round after round: the app here
+// takes SIGTERM for the closing, as on Windows (TestConPTYCloseEndsRun).
+func TestHangupAsOnWindows(t *testing.T) {
+	if dir := os.Getenv(hangupTermDir); dir != "" {
+		closedSig = syscall.SIGTERM
+		hangupApp(dir)
+		return
+	}
+	for round := range 10 {
+		dir := t.TempDir()
+		cmd := exec.Command(os.Args[0], "-test.run=^TestHangupAsOnWindows$")
+		cmd.Env = append(os.Environ(), hangupTermDir+"="+dir, FamilyIconWidth+"=1", FamilyPowerlineWidth+"=1")
+		errf, err := os.Create(filepath.Join(dir, "stderr"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd.Stderr = errf
+		f, err := pty.StartWithSize(cmd, &pty.Winsize{Cols: 80, Rows: 24})
+		if err != nil {
+			t.Fatal(err)
+		}
+		go io.Copy(io.Discard, f) // what it draws is read, as a console's is
+		if !waitForFile(filepath.Join(dir, "ready"), 10*time.Second) {
+			cmd.Process.Kill()
+			t.Fatalf("round %d: the program in the app's Terminal never started", round)
+		}
+		cmd.Process.Signal(syscall.SIGTERM) // the console window closes
+		ended := make(chan error, 1)
+		go func() { ended <- cmd.Wait() }()
+		select {
+		case err := <-ended:
+			if err != nil {
+				t.Errorf("round %d: the app did not end well: %v", round, err)
+			}
+		case <-time.After(5 * time.Second):
+			cmd.Process.Signal(syscall.SIGQUIT) // it dies telling where it is stuck
+			<-ended
+			dump, _ := os.ReadFile(filepath.Join(dir, "stderr"))
+			t.Fatalf("round %d: the app never ended\n%s", round, dump)
+		}
+		f.Close()
+		errf.Close()
+		after, _ := os.ReadFile(filepath.Join(dir, "after"))
+		if want := "Run returned <nil>; the shell was hung up: true"; string(after) != want {
+			t.Errorf("round %d: after Run: %q, want %q", round, after, want)
+		}
+	}
+}
+
 // waitForFile reports whether path comes to be there within d.
 func waitForFile(path string, d time.Duration) bool {
 	for end := time.Now().Add(d); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {

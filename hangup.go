@@ -17,7 +17,7 @@ import (
 // the terminal was closed.
 func onHangup(p *tea.Program) (hungUp func() bool) {
 	sig := make(chan os.Signal, 1)
-	signal.Notify(sig, closedSignal())
+	signal.Notify(sig, closedSig)
 	var hung atomic.Bool
 	hangUp := func() {
 		hung.Store(true)
@@ -31,7 +31,13 @@ func onHangup(p *tea.Program) (hungUp func() bool) {
 		select {
 		case <-sig:
 			hangUp()
-			p.Send(tea.QuitMsg{}) // a no-op once p has ended
+			// bubbletea ends p itself on SIGTERM (closing on Windows), with a
+			// send that waits for ever once p has ended: a QuitMsg of ours
+			// getting there first would leave it waiting, and Run with it,
+			// until Windows ends the app before main has saved.
+			if closedSig != syscall.SIGTERM {
+				p.Send(tea.QuitMsg{}) // a no-op once p has ended
+			}
 		case <-done:
 		}
 	}()
@@ -51,6 +57,10 @@ func onHangup(p *tea.Program) (hungUp func() bool) {
 		return hung.Load()
 	}
 }
+
+// closedSig is what closing the terminal sends here; a test makes it SIGTERM
+// on unix, as on Windows (TestHangupAsOnWindows).
+var closedSig = closedSignal()
 
 // closedSignal is what closing the terminal sends: SIGHUP; on Windows a
 // console window closing (CTRL_CLOSE_EVENT), which Go hands over as SIGTERM.
