@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 	"testing"
@@ -328,6 +329,11 @@ func TestConPTYCloseEndsRun(t *testing.T) {
 	after, _ := os.ReadFile(filepath.Join(dir, "after"))
 	if want := "Run returned <nil>; the program was told to close: true"; string(after) != want {
 		t.Errorf("after Run: %q, want %q", after, want)
+		_, err := os.Stat(filepath.Join(dir, "returned"))
+		t.Logf("Run returned: %v", err == nil)
+		if stacks, err := os.ReadFile(filepath.Join(dir, "stacks")); err == nil {
+			t.Logf("where the app was, before Windows ended it:\n%s", stacks)
+		}
 	}
 }
 
@@ -341,7 +347,19 @@ func closeApp(dir string) {
 	a.Splash = func(int, int, int) ([]string, bool) { return []string{"hangup"}, true }
 	a.AddScreen(&Screen{Name: "Shell", Panels: []*Panel{{Label: "Shell", Body: inner}}})
 	a.Start = inner.Start
+	// Should the app still be going a while after its console closed, its
+	// goroutines go to "stacks" before Windows ends it, some five seconds on:
+	// the test shows where it was.
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, syscall.SIGTERM)
+	go func() {
+		<-sig
+		time.Sleep(3500 * time.Millisecond)
+		buf := make([]byte, 1<<20)
+		_ = os.WriteFile(filepath.Join(dir, "stacks"), buf[:runtime.Stack(buf, true)], 0o600)
+	}()
 	err := a.Run()
+	_ = os.WriteFile(filepath.Join(dir, "returned"), nil, 0o600)
 	told := waitForFile(filepath.Join(dir, "closed"), 3*time.Second)
 	_ = os.WriteFile(filepath.Join(dir, "after"), fmt.Appendf(nil, "Run returned %v; the program was told to close: %v", err, told), 0o600)
 }
