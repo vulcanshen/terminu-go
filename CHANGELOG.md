@@ -2,6 +2,17 @@
 
 Each release names the version of terminu design (tdp) it implements.
 
+## v1.3.12 — tdp v1.3.9
+
+A patch, a fix:
+
+- On Windows, closing the console window could leave `Run` waiting until Windows ended the app, about one time in
+  two, so what `main` does after `Run` (saving) did not run. Closing is SIGTERM there, which bubbletea ends the program
+  on itself; the lib's own quit getting there first left bubbletea's waiting for ever. The lib now hangs up the
+  programs in the Terminals and leaves the quitting to bubbletea, and `Run` returns nil as on unix. No app changes
+  its code: upgrading is enough
+- The repository's social preview (`docs/social-preview.png`), in the family style
+
 ## v1.3.11 — tdp v1.3.9
 
 A patch, with tdp's:
