@@ -2,6 +2,19 @@
 
 Each release names the version of terminu design (tdp) it implements.
 
+## v1.3.14 — tdp v1.3.11
+
+A patch, with tdp's:
+
+- Something happening in the background keeps a panel's filter (tdp panel.14, panel-202, from gittu, the user): a load
+  finishing, a job ending, a change from a remote, the list read again, a details panel following an item that changed,
+  and the app moving a cursor because of one of these. The typing row, its text and the focus stay, and the filter
+  applies to the new list; a cursor goes to an item only when the filter shows it. An action of the app's own still
+  clears the filter first (panel-180). The lib already does this: `List.SetRows` keeps the filter, and `List.Select`
+  reports false and leaves the cursor when the filter hides the row. Their docs and the READMEs now say so, and an
+  `OnMove` that clears the details' filter when the cursor comes to another row compares the row's ID first, for a
+  `Rev` change brings the same row. No app changes its code unless it clears a filter on such a read
+
 ## v1.3.13 — tdp v1.3.10
 
 A patch, with tdp's. Everything since v1.3.12, the beta v1.3.13-beta.1 included:

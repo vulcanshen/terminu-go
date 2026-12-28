@@ -1,6 +1,6 @@
-# tdp v1.3.10 coverage
+# tdp v1.3.11 coverage
 
-tdp v1.3.10 逐條整理成清單：**規範出處 → 展示場的哪裡、怎麼按到 → 測試名稱**。這份清單就是展示場「所有的組合」的定義：
+tdp v1.3.11 逐條整理成清單：**規範出處 → 展示場的哪裡、怎麼按到 → 測試名稱**。這份清單就是展示場「所有的組合」的定義：
 每個元件、規範列的每一種方案、寫到的每一種狀態與疊法，在展示場都按得到。看不到畫面的規定寫怎麼驗。
 
 - 「展示場」欄是位置，「測試」欄是測試名稱，都寫好了。位置或名稱改了就改這裡。
@@ -449,6 +449,7 @@ P `[1] PODS` 上的 `D` 是這個 panel 的 `[D]iff`（M4：panel 的熱鍵優�
 | panel.14 | focus 離開篩選留著；回來時直接在打字列上（`Tab` 經過停兩下） | 同上 + `Tab` 繞一圈 | `TestPanelFilterFocusReturn` |
 | panel.14 | app 自己的動作要換掉 panel 列的東西，或把它的 cursor 放到某一項上時（例：在別的 panel 移動 cursor，把這個 panel 帶到那一項；進到一項裡面，panel.10），不管篩選有沒有藏住那一項，都先像 `Esc` 一樣清掉篩選；只是 focus 離開不清（panel-180，來自 gittu）。lib：自己進去的兩個地方先清，app 不用叫：Diffing 模式在第二列按 `Enter` 進有差異的項目清單（`DiffModeAction`）、`App.OpenDiff` 進清單；退回來時篩選已經沒了，cursor 在原本那一列；沒有差異（只跳 Info toast）時什麼都沒換，篩選留著。app 自己的動作先叫 `List.ClearFilter()` | I `[2] FILES` 的 `FOLDERS` tab：按 `/` 打 `rel` 再 `Enter` 進 `releases/`（進去時篩選清掉）；在 `releases/` 裡按 `/` 打 `v`、`Enter` 回清單，在 `v1/` 按 `D`、移到 `v2/` 按 `Enter`：篩選清掉，`Esc` 退回來兩列都在 | `TestDiffClearsFilter`、showcase 的 `TestCompareFolders` |
 | panel.14 | 使用者對篩選後的某一項做的動作讓那一項移走或消失時（例：stage 一個檔，它移到另一組；刪掉它），篩選留著，cursor 落在篩選看得到的項目上，落在哪一項由 app 決定（例：同一組的下一項）（panel-198，user 2026-11-23，來自 gittu）。lib：`List.SetRows` 不清篩選，cursor 那一項不在了就停在原來的位置、篩選看得到的那一項（清單變短時是最後一項）；app 要別的就 `List.Select` 篩選看得到的那一項 | 展示場的 `[x] Delete` 只跳 toast、不真的拿掉那一列；lib 的測試照 app 刪掉一列 | `TestPanelFilterKeptWhenItemGoes` |
+| panel.14 | 背景發生的事（載入完成、工作結束、遠端送來的變化、清單重新讀取、明細換成那一筆現在的樣子，或 app 因為這些事移動 cursor）不清篩選：打字列、打的字、focus 都留著，篩選套到新的清單上（篩不到就是空的）；app 或跟隨要移的 cursor，篩選看得到那一項才移過去，藏住時留在篩選看得到的項目上；app 自己的動作照舊先清（panel-180）（panel-202，user 2026-12-28，來自 gittu）。lib：`List.SetRows` 不動篩選與打字列，focus 不動；`List.Select` 遇到被藏住的那一列回 false、cursor 不動。明細跟著那一筆變（`Row.Rev`）時 `OnMove` 拿到的是同一列，app 在 cursor 換到別列時才清明細的篩選，要先比那一列的 ID | 展示場沒有在背景重新讀取、可以篩選的清單；lib 的測試照 app 在背景重新讀取 | `TestPanel202BackgroundKeepsFilter` |
 | panel.14 | 沒有 cursor 的 panel 搜自己的文字時（有 `/` 時）照 viewer 的搜尋（note.3），`Esc` 清掉命中的字，跟清掉篩選一樣往上一層（panel-156）：app 自己的 body 做（例：webu 的網頁）；lib 的 `Pager` 沒有 `/` | lib 不適用；展示場 P `[2] LOG` 沒有 `/` | — |
 | panel.16 | app 自己的內容：tdp 的元件和規則都裝不下的東西（例：玩到一半的遊戲、一張圖）由 app 畫成 panel 的內容；一個一個挑出來的東西不管怎麼排都是清單，照清單畫（panel-159）。框、`[N] label` 與 tab、hint、模式名、捲動位置、focus 與淡化、載入與錯誤跟其他 panel 一樣，內容怎麼畫是 app 的 | lib：app 自己實作 `Body`（`Draw`、`Key`、`Scroll`、`MoveKeys`），框、label、hint、捲動位置、淡化、`Loading`、`Fail` 由 panel 畫；放什麼靠 app 守。展示場沒有元件裝不下的內容 | `TestPanelError`、`TestPanelScrollPosition` |
 | panel.16 | 上面的鍵：模式外是 panel 的熱鍵（列在 Space menu、用 `[]` 標、不佔 core key 與移動字母）；`Enter` 對整個 panel 做最直覺的事；內容會移動的地方照 K12；在 app 自己的模式裡照 K11（panel-160） | lib：panel 的動作照一般登記（`Action`，panel 的範圍），`Enter` 是 `Key: "Enter"` 的 panel 動作，其他鍵送到 `Body.Key` | `TestK3EnterOnContentPanel`、`TestK12HotkeyCannotTakeMovement` |

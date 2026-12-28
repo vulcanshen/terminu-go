@@ -234,6 +234,12 @@ Going into such a list changes what the panel lists, so `OpenDiff` and the Diffi
 item (the cursor in another panel taking this one to an item, going into an item): call `list.ClearFilter()` first,
 whether or not the filter hides that item. The focus merely leaving the panel keeps the filter.
 
+Something happening in the background keeps the filter too (tdp panel.14): after a load finishes, a job ends, a
+change comes from a remote or the list is read again, `SetRows` leaves the filter as it is, the typing row with its
+text and the focus on it, and the filter applies to the new rows. When you move a cursor because of such a thing (a
+job stopping on an item), call `list.Select` without clearing the filter: it puts the cursor there only when the
+filter shows that row, and otherwise returns false and leaves the cursor where it was.
+
 A panel that shows a difference (a details panel showing what changed in the file under the cursor) draws it as
 UNIFIED does, never as a tool prints it (`git diff`'s headers and `@@` lines): read the two texts and call
 `pager.SetDiff(anchor, other)` on its `Pager`, and give the panel an `Enter` action that opens the diff with
@@ -500,6 +506,10 @@ same `Rev` runs nothing, so the details are not read again for nothing. A value 
 looks at whether it is the same, never at an order. It is optional: left unset, `OnMove` runs only when the cursor
 moves, as before.
 
+A filter in the details stays when they follow the item this way, as for anything else that happens in the
+background (tdp panel.14). If your `OnMove` clears the details' filter when the cursor comes to another row, compare
+the row's ID with the last one first.
+
 ## The command line
 
 What a command prints takes one form in every app (tdp E1): its results on stdout; its errors and warnings on
@@ -635,7 +645,7 @@ delete its on-screen code and its E5 code; E1, E3, E6, E7 and its own icon stay.
 
 ## Which terminu design
 
-terminu-go implements **tdp v1.3.10**. The tdp version each release implements is listed in the [CHANGELOG](CHANGELOG.md).
+terminu-go implements **tdp v1.3.11**. The tdp version each release implements is listed in the [CHANGELOG](CHANGELOG.md).
 
 ## Links
 
