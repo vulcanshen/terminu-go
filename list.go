@@ -174,8 +174,10 @@ type List struct {
 	// OnMove runs when the cursor comes to another row, by a key or not, the
 	// first time included: before the frame is drawn, so a details panel
 	// shows that row in the same frame (tdp panel.13). It runs again when
-	// the row under the cursor stays and its Rev changes. It does not
-	// run while no row is under the cursor.
+	// the row under the cursor stays and its Rev changes; a filter in the
+	// details stays then (tdp panel.14), so an OnMove that clears it when
+	// the cursor comes to another row compares the row's ID first. It does
+	// not run while no row is under the cursor.
 	OnMove func(Row) tea.Cmd
 	// Points, when set, is the panel on the screen a row stands for, nil for
 	// none (tdp panel.1; whether a list has one
@@ -216,7 +218,10 @@ type List struct {
 }
 
 // SetRows replaces the list's rows, keeping the cursor on the same row when
-// it is still there.
+// it is still there. The panel filter stays as it is, the typing row with
+// its text and the focus on it, and applies to the new rows: what happens in
+// the background (a load finishing, a job ending, the list read again)
+// changes only what is shown (tdp panel.14).
 func (l *List) SetRows(rows []Row) {
 	cur, ok := l.Current()
 	l.rows = rows
@@ -257,8 +262,12 @@ func (l *List) Current() (Row, bool) {
 
 // Select puts the cursor on the row with this ID, the next frame scrolling
 // it into sight, and reports whether it is shown. After the app adds an item
-// (New, Copy, Import), it selects it (tdp K3); a row the panel filter hides
-// is not shown, so the app clears the filter first if it wants it seen.
+// (New, Copy, Import), it selects it (tdp K3). A row the panel filter hides
+// is not shown: Select reports false and leaves the cursor where it was. An
+// action of the app's own clears the filter first if it wants the row seen;
+// when something in the background puts the cursor on a row (a job ending
+// on it), the filter stays, and a row it hides leaves the cursor on one it
+// shows (tdp panel.14).
 func (l *List) Select(id string) bool {
 	for i, r := range l.view {
 		if l.rowID(r) == id {

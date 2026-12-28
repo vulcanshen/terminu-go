@@ -198,6 +198,10 @@ app 自己的動作要顯示同一項的兩個版本時（commit 裡的一個檔
 panel 列的東西，或把它的 cursor 放到某一項上時（例：在別的 panel 移動 cursor，把這個 panel 帶到那一項；進到一項裡面），也一樣
 先叫 `list.ClearFilter()`，不管篩選有沒有藏住那一項。只是 focus 離開 panel，篩選留著。
 
+背景發生的事也不清篩選（tdp panel.14）：載入完成、工作結束、遠端送來變化、清單重新讀取之後叫的 `SetRows`，篩選照原樣留著，
+打字列、打在裡面的字、focus 都不動，篩選直接套到新的列上。因為這些事要移動 cursor 時（例：背景的工作停在某一項），不清篩選，
+直接叫 `list.Select`：篩選看得到那一列才移過去；藏住時回 false，cursor 留在原處。
+
 顯示差異的 panel（例：跟著 cursor 的明細，顯示 cursor 上那個檔改了什麼）畫法跟 UNIFIED 一樣，不照工具印的樣子（`git diff`
 的標頭與 `@@` 那幾行）：app 自己讀兩邊的文字，在它的 `Pager` 上叫 `pager.SetDiff(anchor, other)`，再給 panel 一個 `Enter`
 動作，用 `app.OpenDiff(panel, item)` 打開 Diff。兩邊一樣時，顯示 Pager 的 `EmptyFact`。
@@ -423,6 +427,9 @@ rows = append(rows, terminu.Row{ID: b.Name, Rev: b.Tip, Cells: []string{b.Name, 
 對 `Values.OnMove` 也一樣。`Rev` 是 revision 的意思：任何跟著那一筆變的字都可以，填 hash 很自然；lib 只看一不一樣，不看順序。
 不填就是不用：`OnMove` 只在 cursor 移動時跑，跟以前一樣。
 
+明細這樣跟著那一筆變時，明細裡的篩選留著，跟其他背景發生的事一樣（tdp panel.14）。你的 `OnMove` 在 cursor 換到別列時
+會清掉明細的篩選的話，先比那一列的 ID 跟上次的一不一樣。
+
 ## 命令列
 
 每個 app 的指令印出來的東西都照同一種格式（tdp E1）：結果寫到 stdout；錯誤、警告寫到 stderr，一件一行，開頭 `<app>: `，
@@ -540,7 +547,7 @@ tdp E8 對任何共用的 lib 只留三點：用 lib 的 app 不另外做 lib �
 
 ## 實作哪一版 terminu design
 
-terminu-go 實作 **tdp v1.3.10**。每一版對應的 tdp 版本寫在 [CHANGELOG](CHANGELOG.md)。
+terminu-go 實作 **tdp v1.3.11**。每一版對應的 tdp 版本寫在 [CHANGELOG](CHANGELOG.md)。
 
 ## 相關連結
 

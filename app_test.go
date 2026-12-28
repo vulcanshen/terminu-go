@@ -950,3 +950,60 @@ func TestPanelFilterKeptWhenItemGoes(t *testing.T) {
 		t.Error("the app selecting a shown item: the filter went, or it is not shown")
 	}
 }
+
+// TestPanel202BackgroundKeepsFilter: the list read again in the background,
+// and the app moving the cursor because a job ended, keep the panel filter:
+// the typing row, its text and the focus stay, the filter applies to the new
+// rows, and the cursor goes to an item only when the filter shows it; the
+// next key goes on typing (tdp panel.14; panel-202, from gittu, the user).
+func TestPanel202BackgroundKeepsFilter(t *testing.T) {
+	ta := newTestApp(t)
+	target := ""
+	ta.OnMsg = func(msg tea.Msg) tea.Cmd {
+		if _, ok := msg.(readAgainMsg); ok {
+			var rows []Row
+			for i := range 42 {
+				rows = append(rows, Row{ID: fmt.Sprint(i), Cells: []string{fmt.Sprintf("pod-%02d", i), fmt.Sprint(i%7 + 1)}})
+			}
+			ta.list.SetRows(rows)
+			ta.list.Select(target) // the job that ended puts the cursor on its item
+		}
+		return nil
+	}
+	ta.press("/", "1")
+	kept := func(when, q string) {
+		t.Helper()
+		if !ta.list.Typing() || ta.list.filter.value() != q || ta.Screen().Focused() != ta.pods {
+			t.Fatalf("%s: typing %v, filter %q, focus %q", when, ta.list.Typing(), ta.list.filter.value(), ta.Screen().Focused().Label)
+		}
+		n := 0
+		for _, r := range ta.list.Rows() {
+			if Matches(strings.Join(r.Cells, "\t"), q) {
+				n++
+			}
+		}
+		if len(ta.list.view) != n {
+			t.Errorf("%s: %d rows shown, the filter %q shows %d of the new rows", when, len(ta.list.view), q, n)
+		}
+	}
+
+	// A new item the filter shows: the cursor goes to it.
+	target = "41"
+	ta.Update(readAgainMsg{})
+	kept("read again", "1")
+	if cur, _ := ta.list.Current(); cur.ID != "41" {
+		t.Errorf("the cursor is on %q, not the item the job ended on, which the filter shows", cur.ID)
+	}
+
+	// An item the filter hides: the cursor stays on a shown one.
+	target = "2"
+	ta.Update(readAgainMsg{})
+	kept("read again, the item hidden", "1")
+	if cur, ok := ta.list.Current(); !ok || cur.ID != "41" {
+		t.Errorf("the cursor left the shown item for a hidden one: %q", cur.ID)
+	}
+
+	// The next key goes on typing.
+	ta.press("2")
+	kept("a key after", "12")
+}
