@@ -52,6 +52,15 @@ type Column struct {
 // Row is one item of a List.
 type Row struct {
 	ID string // what marks are kept by; the row's place when empty
+	// Rev is a mark the app puts on the item that changes whenever the item
+	// does: a revision, such as a branch's tip commit or a pod's
+	// resourceVersion. When the rows are set again with the cursor still on
+	// the row and its Rev is another than when OnMove last ran, OnMove runs
+	// again, as if the cursor had moved, so that the details show the item
+	// as it is now (tdp panel.13); the same Rev runs nothing. Left "", it is
+	// not used: OnMove runs only when the cursor comes to another row, as
+	// before Rev.
+	Rev string
 	// Cells are the row's text, one per column: a control character in one,
 	// ESC too, is drawn by its name (Escape; tdp panel). The filter and
 	// sorting go by them.
@@ -164,7 +173,8 @@ type List struct {
 	LocationWork string
 	// OnMove runs when the cursor comes to another row, by a key or not, the
 	// first time included: before the frame is drawn, so a details panel
-	// shows that row in the same frame (tdp panel.13). It does not
+	// shows that row in the same frame (tdp panel.13). It runs again when
+	// the row under the cursor stays and its Rev changes. It does not
 	// run while no row is under the cursor.
 	OnMove func(Row) tea.Cmd
 	// Points, when set, is the panel on the screen a row stands for, nil for
@@ -178,6 +188,7 @@ type List struct {
 	rows   []Row
 	groups bool   // some row has a Group
 	at     string // the row OnMove last ran for, "\x00" + its ID
+	atRev  string // and its Rev then
 	sort   []SortKey
 	view   []int // rows shown, in order: sorted, then filtered
 	cursor int   // index into view
@@ -865,7 +876,8 @@ func (l *List) pageItems(rows, dir int) int {
 	return max(n, 1)
 }
 
-// moved runs OnMove when the row under the cursor is another than last time.
+// moved runs OnMove when the row under the cursor is another than last time,
+// or the same one with another Rev.
 func (l *List) moved() tea.Cmd {
 	r, ok := l.Current()
 	if !ok {
@@ -873,10 +885,10 @@ func (l *List) moved() tea.Cmd {
 		return nil
 	}
 	at := "\x00" + l.rowID(l.view[l.cursor])
-	if at == l.at {
+	if at == l.at && r.Rev == l.atRev {
 		return nil
 	}
-	l.at = at
+	l.at, l.atRev = at, r.Rev
 	if l.OnMove == nil {
 		return nil
 	}

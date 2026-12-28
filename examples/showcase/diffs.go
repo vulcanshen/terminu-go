@@ -134,10 +134,15 @@ const newFolder = "releases/v2"
 // isNew reports whether rel is newFolder or in it.
 func isNew(rel string) bool { return rel == newFolder || strings.HasPrefix(rel, newFolder+"/") }
 
+// outside is what Edit outside added to a file since the showcase started,
+// by its path in the project: not in the last commit.
+var outside = map[string]string{}
+
 // committed is the file at rel as its last commit has it: README.md and
 // main.go are being edited, what is in newFolder is not there (""), the
-// others are as committed.
+// others are as committed; what Edit outside added is not in any.
 func committed(rel, now string) string {
+	now = strings.TrimSuffix(now, outside[rel])
 	switch {
 	case rel == "README.md":
 		return strings.Replace(now, "- Terminal\n", "", 1)

@@ -518,6 +518,33 @@ func (is *inputsScreen) showChanges() {
 	}
 }
 
+// outsideLine is what Edit outside adds to a file.
+const outsideLine = "A line written from outside the showcase\n"
+
+// editOutside adds a line to the text file under [2]'s cursor, as another
+// program would, and reads the list again: the row keeps its ID, its Rev
+// changes, and [3] shows the file as it is now, the cursor and the focus
+// staying (tdp panel.13).
+func (is *inputsScreen) editOutside() tea.Cmd {
+	row, ok := is.fileList.Current()
+	if !ok || !textFile(row.ID) {
+		return nil
+	}
+	f, err := os.OpenFile(row.ID, os.O_APPEND|os.O_WRONLY, 0)
+	if err == nil {
+		_, err = f.WriteString(outsideLine)
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
+	}
+	if err != nil {
+		return is.s.app.Error("Edit outside", err.Error())
+	}
+	outside[relPath(row.ID)] += outsideLine
+	is.fileList.SetRows(is.rows())
+	return nil
+}
+
 // showMain shows main.go in [2] FILES: out of every list of the items that
 // differ [2] went into (Panel.LeaveDiff), on its FILES tab, the cursor on
 // main.go, the focus there.
@@ -604,6 +631,12 @@ func (is *inputsScreen) stateActions(p *terminu.Panel) []terminu.Action {
 			Do:     func() tea.Cmd { is.merging = !is.merging; is.locate(is.where); return nil }},
 		{Label: "Push", Desc: "work running on the project for a few seconds", Scope: terminu.PanelScope,
 			Hidden: func() bool { return p != is.files }, Do: is.push},
+		// The file under the cursor changed by another program: [3] follows
+		// it as it is now (tdp panel.13).
+		{Label: "Edit outside", Desc: "add a line to the file from outside, and read the list again", Scope: terminu.ItemScope,
+			Hidden:   func() bool { return p != is.files || is.tab == 1 },
+			Disabled: func() bool { r, ok := is.fileList.Current(); return !ok || !textFile(r.ID) },
+			Do:       is.editOutside},
 		{Label: "Disable", Desc: "some rows cannot be used now", Scope: terminu.PanelScope,
 			Hidden: func() bool { return p != is.inputs },
 			Do:     func() tea.Cmd { is.disabled = !is.disabled; return nil }},

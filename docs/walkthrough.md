@@ -107,6 +107,7 @@ go build -o /tmp/showcase ./examples/showcase
   沒改的檔寫 `No changes since 5d6e7f8`（`Enter` 停用），圖寫 `Not a text file`。在 `FOLDERS` tab 的 `releases/` 裡移到 `v2/`
   （最後一次 commit 之後新增的資料夾）：`[3]` 列出它有差異的項目、每一項帶標記，全部是 Green 的 `+`（note-106）；按 `3` 再按 `Enter`
   進到這份清單；`[2]` 的 cursor 一動，`[3]` 就離開清單、換成新的那一列。
+- `[3]` 也跟著那一筆變（panel-201）：在 `docs/notes.md` 上（`[3]` 寫 `No changes since 5d6e7f8`）按 `Space` 選 `Edit outside`：展示場像別的程式那樣在檔尾加一行、重新讀清單，cursor 和 focus 不動，`[3]` 馬上多一行 Green 的 `+A line written from outside the showcase`；再選一次再多一行。重開展示場就回到原樣。
 - Diffing 模式放在明細裡（panel-185、panel-186）：在 `releases/` 裡按 `Space` 選 `Diff in [3]`，在 `v1/` 按 `D`：`[2]` 與 `[3]`
   兩個框都變黃、都寫 `Diff`，粗線還在 `[2]`；`[3]` 寫 `Move to another file or folder to diff with releases/v1`。按 `j` 到 `v2/`：
   不用按鍵，`[3]` 就列出 `releases/v1 ↔ releases/v2` 有差異的項目。按 `D`（或 `Enter`）focus 到 `[3]`，footer 寫 `Esc:back`；

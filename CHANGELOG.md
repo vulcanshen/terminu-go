@@ -2,6 +2,39 @@
 
 Each release names the version of terminu design (tdp) it implements.
 
+## v1.3.13 — tdp v1.3.10
+
+A patch, with tdp's. Everything since v1.3.12, the beta v1.3.13-beta.1 included:
+
+- The details follow the item too (tdp panel.13, panel-201, from gittu, the user): when the list is read again and the
+  item under the cursor has changed while the cursor stayed on it, the details show it as it is now. The lib cannot
+  tell from a row whether its item changed (its text may read the same, or an age may change on every read), so the
+  app says it: `Row.Rev` is a mark it puts on each row that changes whenever the item does (a revision: a branch's tip
+  commit, a pod's resourceVersion). With the cursor still on the row and its `Rev` another than when `OnMove` last
+  ran, `OnMove` runs again before the frame is drawn, the focus staying; the same `Rev` runs nothing. `Field.Rev` does
+  the same for a value panel's `Values.OnMove`. Both are optional: an app that leaves them unset behaves exactly as on
+  v1.3.12
+- tdp K3 leaves to the app what the cursors do when a new item shows in a panel that follows another panel's cursor
+  but belongs to an item there other than the one under that cursor (a commit on the current branch while the
+  branches' cursor is on another; K3-15, from gittu, the user). The lib is unchanged
+- The showcase: `Edit outside` on [2] FILES adds a line to the text file under the cursor from outside and reads the
+  list again; [3] CHANGES shows it at once
+
+## v1.3.13-beta.1 — tdp panel-13-reread (unreleased)
+
+A beta, for gittu to try:
+
+- The details follow the item too (tdp panel.13, panel-201, from gittu, the user; not in a tdp release yet): when the
+  list is read again and the item under the cursor has changed while the cursor stayed on it, the details show it as
+  it is now. The lib cannot tell from a row whether its item changed (its text may read the same, or an age may change
+  on every read), so the app says it: `Row.Rev` is a mark it puts on each row that changes whenever the item does (a
+  revision: a branch's tip commit, a pod's resourceVersion). With the cursor still on the row and its `Rev` another
+  than when `OnMove` last ran, `OnMove` runs again before the frame is drawn, the focus staying; the same `Rev` runs
+  nothing. `Field.Rev` does the same for a value panel's `Values.OnMove`. Both are optional: an app that leaves them
+  unset behaves exactly as on v1.3.12
+- The showcase: `Edit outside` on [2] FILES adds a line to the text file under the cursor from outside and reads the
+  list again; [3] CHANGES shows it at once
+
 ## v1.3.12 — tdp v1.3.9
 
 A patch, a fix:

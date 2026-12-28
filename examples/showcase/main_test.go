@@ -480,6 +480,43 @@ func TestChangesPanel(t *testing.T) {
 	}
 }
 
+// [2] FILES' Edit outside adds a line to the file under the cursor from
+// outside and reads the list again: the row keeps its ID with another Rev,
+// and [3] CHANGES shows the file as it is now, the cursor and the focus
+// staying on [2] (tdp panel.13, panel-201).
+func TestChangesFollowOutsideEdit(t *testing.T) {
+	s := newShowcase()
+	d := tdptest.Start(t, s.app, 140, 40)
+	is := s.inputs
+	p := filepath.Join(projectDir, "docs", "notes.md")
+	was, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.WriteFile(p, was, 0o644); delete(outside, relPath(p)) })
+	d.Press("I", "2")
+	if !is.fileList.Select(p) {
+		t.Fatal("no docs/notes.md")
+	}
+	d.Press("2")
+	if !d.Has("No changes since 5d6e7f8") {
+		t.Fatalf("docs/notes.md is not as committed:\n%s", strings.Join(d.Screen(), "\n"))
+	}
+	for _, act := range is.files.Actions {
+		if act.Label == "Edit outside" {
+			d.Do(act.Do)
+		}
+	}
+	d.Send(struct{}{}) // the lib looks after every message, before the frame
+	screen := strings.Join(d.Screen(), "\n")
+	if !regexp.MustCompile(`\+ *A line written from outside the showcase`).MatchString(screen) || d.Has("No changes since") {
+		t.Errorf("[3] does not show the file as it is now:\n%s", screen)
+	}
+	if r, _ := is.fileList.Current(); r.ID != p || s.app.Screen().Focused() != is.files {
+		t.Errorf("the cursor or the focus moved:\n%s", screen)
+	}
+}
+
 // A panel showing the changes of what holds many lists the items that
 // differ with their marks, a new folder's all + in Green, not bare names;
 // Enter goes into that list (tdp note.8, note-106, from gittu): [3] CHANGES

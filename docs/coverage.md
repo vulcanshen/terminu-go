@@ -1,6 +1,6 @@
-# tdp v1.3.9 coverage
+# tdp v1.3.10 coverage
 
-tdp v1.3.9 逐條整理成清單：**規範出處 → 展示場的哪裡、怎麼按到 → 測試名稱**。這份清單就是展示場「所有的組合」的定義：
+tdp v1.3.10 逐條整理成清單：**規範出處 → 展示場的哪裡、怎麼按到 → 測試名稱**。這份清單就是展示場「所有的組合」的定義：
 每個元件、規範列的每一種方案、寫到的每一種狀態與疊法，在展示場都按得到。看不到畫面的規定寫怎麼驗。
 
 - 「展示場」欄是位置，「測試」欄是測試名稱，都寫好了。位置或名稱改了就改這裡。
@@ -71,7 +71,7 @@ P `[1] PODS` 上的 `D` 是這個 panel 的 `[D]iff`（M4：panel 的熱鍵優�
 | K3 | `Enter` 原則上不移動 focus（元件寫死的：表單送出失敗跳到第一個問題欄位、打字列到清單、明細） | D「Form: New host」；P `[3] SETTINGS` | `TestK3EnterKeepsFocus` |
 | K3 | 唯一可以用 `Enter` 換 panel 的是明細：列出項目的 panel 上，`Enter` 可以把 focus 移到顯示那一項明細的 panel；要不要、在哪些項目上由 app 決定。lib：只有 `Enter`、而且 panel 的 `Details` 是同一個畫面的另一個 panel 才收 | K `[1] KINDS` 在 namespaced 的種類上 `Enter` 進 `[2]`；cluster 層級的（`nodes`、`namespaces`…）不進去 | `TestK3EnterToDetails`、`TestK3ToDetailsOnlyEnter` |
 | K3 | focus 只在使用者預期會換的時候換：app 的動作（含 `Enter`）可以移動 focus 或換畫面；背景發生的事不可以。lib：`App.Focus`、`App.ShowScreen` 給 app 在動作裡用；增減 panel 時 focus 留在同一個 panel，focus 的 panel 拿掉時給現在在它位置上的 | global 的 `[J]ump to the log` | `TestAppMovesFocus` |
-| K3 | 新增一項之後 cursor 移到新的那一項、捲到看得到；管的是目的就是新增的動作，其他動作順帶多出的新東西（merge 多出的 commit、pull 拉下的好幾個），cursor 要不要移過去由 app 決定（K3-15，user 2026-11-23，來自 gittu）（lib：`List.Select`，回報那一列看不看得到） | P `[1] PODS` 的 `[n]ew` | `TestListMarkAndSelectByID` |
+| K3 | 新增一項之後 cursor 移到新的那一項、捲到看得到；管的是目的就是新增的動作，其他動作順帶多出的新東西（merge 多出的 commit、pull 拉下的好幾個），cursor 要不要移過去由 app 決定（K3-15，user 2026-11-23，來自 gittu）；新的那一項出現在跟著另一個 panel cursor 走的 panel 裡、卻屬於那邊 cursor 所在之外的另一筆（commit 落在目前的分支上，分支清單的 cursor 卻停在別的分支），各個 cursor 怎麼動也由 app 決定（K3-15，user 2026-12-28，來自 gittu）（lib：`List.Select`，回報那一列看不看得到） | P `[1] PODS` 的 `[n]ew` | `TestListMarkAndSelectByID` |
 | K3 | input popup：確定寫回並關；不合格不寫回、錯誤列、不關；值跟打開時一樣、而且打開時就合格才不寫回直接關：打開時是空的、又不能空的，什麼都沒打（或打了又刪光）按 `Enter` 照不合格處理；有建議值時用建議值 | I 的 `Port`（打 `0`）；I 的 `Archive` 按 `Backspace` 再 `Enter` | `TestK3InputConfirm`、`TestK3InputInvalidStays`、`TestK3InputUnchangedNoWrite`、`TestTextareaCheck`（textarea 也一樣：`Textarea.Check`）、`TestTextareaUnchanged`（textarea 打開時是空的、又不能空的，什麼都沒打按 `Enter` 寫錯誤、不關，K3-7；tgo #7，來自 gittu） |
 | K3 | 多行文字：寫入狀態 `Enter` 換行，離開寫入後才確定 | I 的 `Comment` | `TestTextarea` |
 | K3 | 打字列的 `Enter` 把 focus 移到清單 cursor 那一項、不執行；沒有結果不作用 | I `[/] Find` | `TestFinderTypingEnter` |
@@ -434,6 +434,7 @@ P `[1] PODS` 上的 `D` 是這個 panel 的 `[D]iff`（M4：panel 的熱鍵優�
 | panel.12 | 照表單：項目逐一移動（有 tab 時 `h\|l` 給 tab）；`Enter` 開 input popup，radio、checkbox 原地選；確定後 focus 留在同一列 | P `[3] SETTINGS`；I `[1] INPUTS` | `TestValuePanelMoves`、`TestValuePanelEnter` |
 | panel.12 | 沒有送出：確定的那一刻就生效；沒有動作區、沒有「改過了要先問」 | 同上 | `TestValuePanelAppliesNow` |
 | panel.13 | 另一個 panel 的 cursor 一移動，明細立刻換成那一筆，label 寫那一筆的名字時一起換；不用 `Enter`，cursor 移動時 focus 不動；app 也可以讓清單上的 `Enter` 把 focus 送到明細（K3） | K `[1] KINDS` 上 `j\|k`，看 `[2]`；`Enter` 進 `[2]` | `TestPanelDetailsFollowCursor`、`TestValuesOnMove`、`TestFilePreviewPanel`、`TestFilePreviewPanelHidesSecrets`（預覽當明細：`FilePreview`） |
+| panel.13 | 清單重新讀取後，cursor 還在同一筆上、那一筆卻變了，明細（與寫那一筆名字的 label）立刻換成它現在的樣子，跟 cursor 移動時一樣，focus 不動（panel-201，user 2026-12-28，來自 gittu）。lib：`Row.Rev`、`Field.Rev`，app 貼在每一筆上、內容一變就會換的標記：cursor 那一筆的 Rev 跟上次跑 `OnMove` 時不一樣就再跑一次；一樣就不跑（每次讀都會變的欄位，例如 age，不會讓明細白白重讀）；不填照舊 | I `[2] FILES` 停在 `docs/notes.md`（`[3]` 寫 `No changes since 5d6e7f8`），`Space` 選 `Edit outside`：`[3]` 馬上多一行 `+A line written from outside the showcase`，cursor 與 focus 不動 | `TestPanel201DetailsFollowItem`、`TestPanel201NoRev`、`TestPanel201ValuesFollowItem`、showcase 的 `TestChangesFollowOutsideEdit` |
 | panel.12 | focus 色塊 Subtext1 底 Base 粗體、最右邊一格是箭頭，從項目開頭到 panel 內右緣；label 大寫，一般 Blue、停用 Surface2、出錯 Red；label 欄寬取最長的 label、與值之間兩格 | `[3] SETTINGS` 的 `Disable`（`Remote` 停用）、`Fail`（`Timeout` 的 label 變 Red） | `TestValuePanelFocusBlock`、`TestValuePanelLabels` |
 | panel.12 | 捲動位置照表單以欄位為單位：radio 的幾個選項算同一欄 | P `[3] SETTINGS` 縮矮 | `TestValuePanelScrollByField` |
 | panel.12 | `?` 最前面可以有「每一列」一節（`what each row is`）：設定的名稱用一般字色（Text）、右欄說明，按鍵的節接在後面；要不要有由 app 決定（lib：`Field.Desc`，有一欄有就有這一節） | P `[3] SETTINGS` 按 `?` | `TestKeyReferenceWhatEachRowIs`、`TestKeyReferenceRowsFold`（說明太長在右欄折行、名稱欄不動，按鍵的節照舊截） |
