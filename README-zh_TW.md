@@ -408,6 +408,21 @@ toast，或疊在那個 menu 上的 error popup。app 自己的閱讀 panel 有�
 這時叫 `CannotReadAgain` 不要給字；換了一個失敗，再跳一次。又讀得到時記一筆 `app.Log(terminu.Info, "The repository can be read again")`，
 不跳 toast。自己一直進來的更新（串流、連線一直保持最新的清單）不一筆一筆記。
 
+## 那一筆變了，明細也跟著換
+
+明細 panel 透過 `OnMove` 跟著另一個 panel 裡清單的 cursor（tdp panel.13）。app 重新讀取清單後，cursor 還在同一筆上、那一筆卻變了
+（pull 讓分支的最新 commit 換了、pod 重新啟動了），明細要換成它現在的樣子，跟 cursor 移動時一樣。lib 從那一列看不出來：
+字可能完全沒變，也可能有每次讀都會變的欄位（例：age）。所以請在每一列貼一個內容一變就會換的標記 `Rev`：
+
+```go
+rows = append(rows, terminu.Row{ID: b.Name, Rev: b.Tip, Cells: []string{b.Name, b.Age}})
+```
+
+重新設 rows 之後，cursor 還在那一列、它的 `Rev` 跟上次跑 `OnMove` 時不一樣，`OnMove` 就再跑一次，在畫面畫出來之前，focus
+留在原本的地方；在 `OnMove` 裡設的 label 也跟著換。`Rev` 一樣就不跑，明細不會白白重讀。一列一個值的 panel 用 `Field.Rev`，
+對 `Values.OnMove` 也一樣。`Rev` 是 revision 的意思：任何跟著那一筆變的字都可以，填 hash 很自然；lib 只看一不一樣，不看順序。
+不填就是不用：`OnMove` 只在 cursor 移動時跑，跟以前一樣。
+
 ## 命令列
 
 每個 app 的指令印出來的東西都照同一種格式（tdp E1）：結果寫到 stdout；錯誤、警告寫到 stderr，一件一行，開頭 `<app>: `，

@@ -11,6 +11,14 @@ import (
 // Field is one value of a Values panel (tdp panel.12).
 type Field struct {
 	Label string
+	// Rev, when set, is a mark the app puts on the field that changes
+	// whenever what the field stands for does (a revision). While the
+	// cursor stays on the field, or on an option of it, and Rev returns
+	// another than when OnMove last ran, Values.OnMove runs again for the
+	// same place, so that the details show it as it is now (tdp panel.13).
+	// nil is not used: OnMove runs only when the cursor comes to another
+	// place, as before Rev.
+	Rev func() string
 	// Value is the value as shown (tdp input.10);
 	// Empty is what an empty value means, shown in grey ("not set").
 	// A control character in it, ESC too, is drawn by its name (Escape).
@@ -101,13 +109,15 @@ type Values struct {
 	// OnMove runs when the cursor comes to another place, by a key or not,
 	// the first time included: the field, and the option in it (-1 for a
 	// field not drawn in place, -2 for a checkbox group's Select all). It runs before the frame is drawn, so a
-	// details panel follows in the same frame (tdp panel.13).
+	// details panel follows in the same frame (tdp panel.13). It runs again
+	// when the cursor stays and the field's Rev changes.
 	OnMove func(f *Field, option int) tea.Cmd
 	// EmptyFact and EmptyHint are what it says with no fields, in Overlay0, as
 	// a list does (tdp screen.8).
 	EmptyFact, EmptyHint string
 
 	at      valueItem // where OnMove last ran
+	atRev   string    // and the field's Rev then
 	cursor  int       // item index across all fields
 	top     int
 	visible int
@@ -159,7 +169,8 @@ func (v *Values) fields() []*Field {
 	return out
 }
 
-// moved runs OnMove when the cursor is at another place than last time.
+// moved runs OnMove when the cursor is at another place than last time, or
+// at the same one with the field's Rev another.
 func (v *Values) moved() tea.Cmd {
 	items := v.itemList()
 	if v.cursor < 0 || v.cursor >= len(items) {
@@ -167,10 +178,14 @@ func (v *Values) moved() tea.Cmd {
 		return nil
 	}
 	it := items[v.cursor]
-	if it == v.at {
+	rev := ""
+	if it.field.Rev != nil {
+		rev = it.field.Rev()
+	}
+	if it == v.at && rev == v.atRev {
 		return nil
 	}
-	v.at = it
+	v.at, v.atRev = it, rev
 	if v.OnMove == nil {
 		return nil
 	}

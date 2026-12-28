@@ -184,11 +184,16 @@ func fileRows() []terminu.Row {
 		if strings.Contains(rel, "/") {
 			group = 0
 		}
-		rows = append(rows, terminu.Row{ID: p, Cells: []string{rel, humanSize(int(st.Size())), shortAge(age)},
+		rows = append(rows, terminu.Row{ID: p, Rev: fileRev(st), Cells: []string{rel, humanSize(int(st.Size())), shortAge(age)},
 			Sort: []string{rel, fmt.Sprint(st.Size()), fmt.Sprint(st.ModTime().Unix())}, SortGroup: group})
 	}
 	return rows
 }
+
+// fileRev is the Rev of a file's row: its modification time and size, which
+// change when the file does, whatever its row reads, and stay while only
+// its age goes on (tdp panel.13).
+func fileRev(st os.FileInfo) string { return fmt.Sprint(st.ModTime().UnixNano(), st.Size()) }
 
 // folderRows are one folder of the project, a row each, its folders first
 // and named with a / after them, the hidden ones left out: the Folders tab
@@ -213,7 +218,7 @@ func folderRows(dir string) ([]terminu.Row, error) {
 		if st.IsDir() {
 			name, size, group = name+"/", "", 0
 		}
-		rows = append(rows, terminu.Row{ID: p, Cells: []string{name, size, shortAge(age)},
+		rows = append(rows, terminu.Row{ID: p, Rev: fileRev(st), Cells: []string{name, size, shortAge(age)},
 			Sort: []string{name, fmt.Sprint(st.Size()), fmt.Sprint(st.ModTime().Unix())}, SortGroup: group})
 	}
 	return rows, nil

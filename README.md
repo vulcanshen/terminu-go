@@ -481,6 +481,25 @@ words) shows and records nothing, so give `CannotReadAgain` no words then; a dif
 works again is one `app.Log(terminu.Info, "The repository can be read again")`, with no toast. Updates that keep coming
 in by themselves (streaming, a list a connection keeps up to date) are not recorded one by one.
 
+## Details that follow the item
+
+A details panel follows the cursor of another panel's list through `OnMove` (tdp panel.13). When you read the list
+again and the item under the cursor has changed while the cursor stayed on it (a pull moved a branch's tip, a pod
+restarted), the details must show it as it is now, as if the cursor had moved. The lib cannot tell that from the row:
+its text may read the same, or a cell such as an age may change on every read. So put a mark on each row that changes
+whenever the item does, `Rev`:
+
+```go
+rows = append(rows, terminu.Row{ID: b.Name, Rev: b.Tip, Cells: []string{b.Name, b.Age}})
+```
+
+When the rows are set again with the cursor still on that row and its `Rev` is another than when `OnMove` last ran,
+`OnMove` runs again, before the frame is drawn, the focus staying where it was; a label you set there follows too. The
+same `Rev` runs nothing, so the details are not read again for nothing. A value panel's `Field.Rev` does the same for
+`Values.OnMove`. `Rev` is short for revision: any text that changes with the item will do, a hash fits; the lib only
+looks at whether it is the same, never at an order. It is optional: left unset, `OnMove` runs only when the cursor
+moves, as before.
+
 ## The command line
 
 What a command prints takes one form in every app (tdp E1): its results on stdout; its errors and warnings on
